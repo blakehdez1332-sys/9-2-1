@@ -1,0 +1,62 @@
+---
+title: "Predicción de Producción de Gas en Australia con ARIMA"
+author: "Tu Nombre"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+## 1. Configuración del Entorno y Carga de Datos
+
+Cargamos las librerías necesarias y el dataset `gas` (Producción de gas en Australia, 1956-1995).
+
+```{r setup, message=FALSE, warning=FALSE}
+# Carga de librerías
+library(forecast)
+library(tseries)
+library(ggplot2)
+
+# Cargar dataset
+data(gas)
+str(gas)
+summary(gas)
+
+# Visualización inicial
+plot(gas, main = "Producción de Gas en Australia", ylab = "Producción", xlab = "Año", col = "blue")
+# Transformación logarítmica para estabilizar varianza
+gas_log <- log(gas)
+
+# Test de Dickey-Fuller aumentado
+adf_test <- adf.test(gas_log)
+print(adf_test)
+
+# Gráficos ACF y PACF iniciales
+par(mfrow = c(1, 2))
+acf(gas_log, main = "ACF (Log)")
+pacf(gas_log, main = "PACF (Log)")
+# Ajuste automático del modelo
+arima_model <- auto.arima(gas, lambda = "auto") # lambda="auto" aplica Box-Cox si es necesario
+summary(arima_model)
+
+# Diagnóstico de residuales
+checkresiduals(arima_model)
+# Generar predicción
+forecasted <- forecast(arima_model, h = 12)
+
+# Visualización de predicciones
+autoplot(forecasted) +
+  ggtitle("Predicción de Producción de Gas (12 meses)") +
+  xlab("Año") +
+  ylab("Producción") +
+  theme_minimal()
+# Obtener métricas de precisión
+metricas <- accuracy(arima_model)
+print(metricas)
+
+# Extracción específica de RMSE y MAE
+rmse_val <- metricas[1, "RMSE"]
+mae_val <- metricas[1, "MAE"]
+
+cat("\nResumen de Calidad:\n")
+cat("RMSE:", rmse_val, "\n")
+cat("MAE:", mae_val, "\n")
+cat("AIC:", arima_model$aic, "\n")
